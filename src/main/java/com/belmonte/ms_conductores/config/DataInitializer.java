@@ -56,7 +56,22 @@ public class DataInitializer {
             Set<String> patentes = new HashSet<>();
             List<Conductor> conductores = new ArrayList<>();
 
-            for (int i = 1; i <= 20; i++) {
+            //Los primeros 4 son los mismos conductores que usa la app Android (DataViajes).
+            //El 1 es la cuenta de prueba conductor@belmonte.cl (mismo email que en ms-auth).
+            conductores.add(new Conductor(null, "Juan Pérez", "conductor@belmonte.cl", "+56 9 5555 2001",
+                    "LIC-00000001", "KDRT-42", "Hyundai H-1", 8, true, true));
+            conductores.add(new Conductor(null, "Pedro Vidal", "conductor2@ejemplo.test", "+56 9 5555 2002",
+                    "LIC-00000002", "PLZK-07", "Kia Carnival", 7, true, true));
+            conductores.add(new Conductor(null, "Carla Muñoz", "conductor3@ejemplo.test", "+56 9 5555 2003",
+                    "LIC-00000003", "LRWP-18", "Toyota Hiace", 10, true, true));
+            conductores.add(new Conductor(null, "Rodrigo Silva", "conductor4@ejemplo.test", "+56 9 5555 2004",
+                    "LIC-00000004", "SDGH-33", "Hyundai Staria", 8, true, true));
+            for (Conductor c : conductores) {
+                patentes.add(c.getPatente());
+            }
+
+            //el resto se genera al azar (ids 5..20)
+            for (int i = 5; i <= 20; i++) {
                 //patente unica con formato chileno: 4 letras + 2 numeros
                 String patente;
                 do {
