@@ -1,5 +1,6 @@
 package com.belmonte.ms_conductores.service;
 
+import com.belmonte.ms_conductores.dto.ConductorContactoDTO;
 import com.belmonte.ms_conductores.dto.ConductorRequestDTO;
 import com.belmonte.ms_conductores.dto.ConductorResponseDTO;
 import com.belmonte.ms_conductores.exception.ConductorNoEncontradoException;
@@ -74,6 +75,17 @@ public class ConductorService {
     //GET /conductores/id
     public ConductorResponseDTO mostrarPorId(Long id) {
         return mapToDTO(buscarOFallar(id));
+    }
+
+    //GET /conductores/id sin sesion  (lo llaman los otros microservicios)
+    public ConductorContactoDTO mostrarContacto(Long id) {
+        Conductor conductor = buscarOFallar(id);
+        return new ConductorContactoDTO(
+                conductor.getIdConductor(),
+                conductor.getNombre(),
+                conductor.getTelefono(),
+                conductor.isActivo()
+        );
     }
 
     //POST /conductores

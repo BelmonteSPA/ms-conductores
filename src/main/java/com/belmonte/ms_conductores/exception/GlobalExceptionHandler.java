@@ -26,6 +26,22 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(errores);
     }
 
+    //401 - la peticion llego sin los datos del usuario
+    @ExceptionHandler(SesionRequeridaException.class)
+    public ResponseEntity<Map<String, String>> handleSesionRequerida(SesionRequeridaException ex) {
+        return ResponseEntity
+                .status(HttpStatus.UNAUTHORIZED)
+                .body(mensaje(ex.getMessage()));
+    }
+
+    //403 - la accion es del administrador, o la ficha es de otro conductor
+    @ExceptionHandler(AccesoDenegadoException.class)
+    public ResponseEntity<Map<String, String>> handleAccesoDenegado(AccesoDenegadoException ex) {
+        return ResponseEntity
+                .status(HttpStatus.FORBIDDEN)
+                .body(mensaje(ex.getMessage()));
+    }
+
     //404 - recurso no encontrado
     @ExceptionHandler(ConductorNoEncontradoException.class)
     public ResponseEntity<Map<String, String>> handleNoEncontrado(ConductorNoEncontradoException ex) {
