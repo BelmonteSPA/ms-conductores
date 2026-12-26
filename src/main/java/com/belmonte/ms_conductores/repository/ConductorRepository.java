@@ -13,8 +13,6 @@ public interface ConductorRepository extends JpaRepository<Conductor, Long> {
 
     boolean existsByNumeroLicencia(String numeroLicencia);
 
-    boolean existsByPatente(String patente);
-
     List<Conductor> findByActivoTrue();
 
     //activos y libres para recibir un viaje

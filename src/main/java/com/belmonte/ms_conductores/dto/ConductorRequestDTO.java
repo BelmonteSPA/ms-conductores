@@ -1,10 +1,7 @@
 package com.belmonte.ms_conductores.dto;
 
 import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
@@ -38,20 +35,4 @@ public class ConductorRequestDTO {
     @NotBlank(message = "El numero de licencia es obligatorio")
     @Size(max = 20, message = "El numero de licencia no puede superar los 20 caracteres")
     private String numeroLicencia;
-
-    @NotBlank(message = "La patente es obligatoria")
-    @Pattern(
-            regexp = "^[A-Za-z0-9-]{5,10}$",
-            message = "La patente debe tener entre 5 y 10 caracteres (letras, numeros o guion)"
-    )
-    private String patente;
-
-    @NotBlank(message = "El modelo del vehiculo es obligatorio")
-    @Size(max = 100, message = "El modelo no puede superar los 100 caracteres")
-    private String modeloVehiculo;
-
-    @NotNull(message = "La capacidad de pasajeros es obligatoria")
-    @Min(value = 1, message = "La capacidad minima es 1 pasajero")
-    @Max(value = 60, message = "La capacidad maxima es 60 pasajeros")
-    private Integer capacidadPasajeros;
 }

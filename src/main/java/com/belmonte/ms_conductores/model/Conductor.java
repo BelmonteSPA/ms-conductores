@@ -29,16 +29,7 @@ public class Conductor {
     @Column(name = "numero_licencia", nullable = false, length = 20, unique = true)
     private String numeroLicencia;
 
-    @Column(nullable = false, length = 10, unique = true)
-    private String patente;
-
-    @Column(name = "modelo_vehiculo", nullable = false, length = 100)
-    private String modeloVehiculo;
-
-    @Column(name = "capacidad_pasajeros", nullable = false)
-    private int capacidadPasajeros;
-
-    //true = libre para recibir un viaje (lo cambia ms-viajes al asignar / finalizar)
+    //true = puede recibir viajes (lo cambia el administrador, ej: vacaciones; ms-viajes solo lo consulta)
     @Column(nullable = false)
     private boolean disponible = true;
 

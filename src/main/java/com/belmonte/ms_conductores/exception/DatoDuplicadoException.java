@@ -1,6 +1,6 @@
 package com.belmonte.ms_conductores.exception;
 
-//se usa para email, numero de licencia y patente repetidos
+//se usa para email y numero de licencia repetidos
 public class DatoDuplicadoException extends RuntimeException {
 
     public DatoDuplicadoException(String campo, String valor) {

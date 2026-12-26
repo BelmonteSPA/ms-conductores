@@ -14,9 +14,6 @@ public class ConductorResponseDTO {
     private String email;
     private String telefono;
     private String numeroLicencia;
-    private String patente;
-    private String modeloVehiculo;
-    private int capacidadPasajeros;
     private boolean disponible;
     private boolean activo;
 }

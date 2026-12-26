@@ -32,9 +32,6 @@ public class ConductorService {
                 conductor.getEmail(),
                 conductor.getTelefono(),
                 conductor.getNumeroLicencia(),
-                conductor.getPatente(),
-                conductor.getModeloVehiculo(),
-                conductor.getCapacidadPasajeros(),
                 conductor.isDisponible(),
                 conductor.isActivo()
         );
@@ -48,9 +45,6 @@ public class ConductorService {
                 dto.getEmail(),
                 dto.getTelefono(),
                 dto.getNumeroLicencia(),
-                dto.getPatente().toUpperCase(),
-                dto.getModeloVehiculo(),
-                dto.getCapacidadPasajeros(),
                 true,
                 true
         );
@@ -96,9 +90,6 @@ public class ConductorService {
         if (conductorRepository.existsByNumeroLicencia(dto.getNumeroLicencia())) {
             throw new DatoDuplicadoException("licencia", dto.getNumeroLicencia());
         }
-        if (conductorRepository.existsByPatente(dto.getPatente().toUpperCase())) {
-            throw new DatoDuplicadoException("patente", dto.getPatente().toUpperCase());
-        }
         Conductor guardado = conductorRepository.save(mapToEntity(dto));
         log.info(">>> Conductor {} registrado correctamente", guardado.getIdConductor());
         return mapToDTO(guardado);
@@ -107,7 +98,6 @@ public class ConductorService {
     //PUT /conductores/id
     public ConductorResponseDTO editar(Long id, ConductorRequestDTO dto) {
         Conductor existente = buscarOFallar(id);
-        String patente = dto.getPatente().toUpperCase();
 
         //Si cambia un dato unico, no puede pertenecer a otro conductor
         if (!existente.getEmail().equalsIgnoreCase(dto.getEmail())
@@ -118,18 +108,11 @@ public class ConductorService {
                 && conductorRepository.existsByNumeroLicencia(dto.getNumeroLicencia())) {
             throw new DatoDuplicadoException("licencia", dto.getNumeroLicencia());
         }
-        if (!existente.getPatente().equalsIgnoreCase(patente)
-                && conductorRepository.existsByPatente(patente)) {
-            throw new DatoDuplicadoException("patente", patente);
-        }
 
         existente.setNombre(dto.getNombre());
         existente.setEmail(dto.getEmail());
         existente.setTelefono(dto.getTelefono());
         existente.setNumeroLicencia(dto.getNumeroLicencia());
-        existente.setPatente(patente);
-        existente.setModeloVehiculo(dto.getModeloVehiculo());
-        existente.setCapacidadPasajeros(dto.getCapacidadPasajeros());
         // activo y disponible no se tocan porque se manejan con PATCH
         return mapToDTO(conductorRepository.save(existente));
     }
