@@ -1,33 +1,47 @@
 # Belmonte SpA - Microservicio de Conductores (ms-conductores)
 
-Gestiona de forma aislada a los conductores y su vehículo asignado. Es un servicio independiente
-(no depende de otros microservicios); lo consumirá `ms-viajes` para validar y asignar conductores a un traslado.
+[![CI](https://github.com/BelmonteSPA/ms-conductores/actions/workflows/ci.yml/badge.svg)](https://github.com/BelmonteSPA/ms-conductores/actions/workflows/ci.yml)
+
+Guarda la ficha de cada conductor y decide quién puede recibir viajes. No depende de otros microservicios, pero otros
+dependen de él: `ms-viajes` lo consulta para asignar un viaje, y `ms-vehiculos` para asignar un vehículo y para verificar
+el código QR.
+
+Los datos del vehículo (patente, modelo y capacidad) viven solo en
+[ms-vehiculos](https://github.com/BelmonteSPA/ms-vehiculos).
 
 ## Tecnologías
 
 - Java 25 / Spring Boot 4.0.6
-- MySQL (Laragon) + Spring Data JPA, migraciones con Flyway
+- MySQL + Spring Data JPA, migraciones con Flyway
 - Spring Cloud (cliente Eureka, desactivado por ahora)
-- Datafaker para datos sintéticos (el anexo prohíbe datos reales)
+- JUnit 5, MockMvc, Mockito y H2 para las pruebas
 
-## Puerto
+## Reglas de negocio
 
-`http://localhost:8083`
+- El email y la licencia son únicos. El email se guarda en minúsculas, igual que en `ms-auth`.
+- **Activo:** el conductor está habilitado en la empresa. **Disponible:** puede recibir viajes en este momento (por
+  ejemplo, no está de vacaciones). Para asignarle un viaje debe cumplir las dos.
+- Una ficha no se borra: `DELETE` suspende al conductor, porque sus viajes y reclamos la siguen necesitando.
+- Si dos administradores cambian la misma ficha a la vez, gana el primero y el otro recibe 409 (bloqueo optimista con
+  `@Version`).
 
 ## Endpoints (`/api/v1/conductores`)
 
-| Método | Ruta | Descripción |
-|---|---|---|
-| GET | `/` | Lista todos los conductores |
-| GET | `/{id}` | Obtiene un conductor (404 si no existe) |
-| POST | `/` | Crea un conductor (409 si email, licencia o patente ya existen) |
-| PUT | `/{id}` | Actualiza datos (preserva `activo` y `disponible`) |
-| DELETE | `/{id}` | Elimina un conductor |
-| PATCH | `/{id}/estado` | Alterna el estado: activo (1) pasa a inactivo (0) y viceversa |
-| PATCH | `/{id}/disponibilidad` | Alterna disponible (1) / ocupado (0) |
-| GET | `/{id}/validar` | `true` si existe, está activo y disponible (lo usará ms-viajes vía Feign) |
-| GET | `/activos` | Lista conductores activos |
-| GET | `/disponibles` | Lista conductores activos y disponibles |
+Puerto: `8083`. Desde la app se llega siempre por el api-gateway (`8090`).
+
+| Método | Ruta | Quién | Descripción |
+|---|---|---|---|
+| GET | `/` | Administrador | Lista todos los conductores |
+| GET | `/activos` | Administrador | Conductores activos |
+| GET | `/disponibles` | Administrador | Conductores activos y disponibles |
+| GET | `/{id}` | Ese conductor o administrador | Ficha completa |
+| GET | `/{id}` | Otros microservicios, sin sesión | Solo id, nombre, teléfono y si está activo |
+| GET | `/{id}/validar` | Otros microservicios | `true` si está activo y disponible |
+| POST | `/` | Administrador | Registra un conductor (nace activo y disponible) |
+| PUT | `/{id}` | Administrador | Edita la ficha (conserva estado y disponibilidad) |
+| PATCH | `/{id}/estado` | Administrador | Habilita o suspende: `{"activo": false}` |
+| PATCH | `/{id}/disponibilidad` | Administrador | `{"disponible": false}` |
+| DELETE | `/{id}` | Administrador | Suspende y conserva la ficha |
 
 Ejemplo de `POST`:
 
@@ -35,35 +49,49 @@ Ejemplo de `POST`:
 {
   "nombre": "Carlos Prueba",
   "email": "carlos@ejemplo.test",
-  "telefono": "+56988887777",
-  "numeroLicencia": "LIC-12345678",
-  "patente": "BCDF12",
-  "modeloVehiculo": "Toyota Hiace",
-  "capacidadPasajeros": 12
+  "telefono": "+56 9 5555 3000",
+  "numeroLicencia": "LIC-12345678"
 }
 ```
 
-## Base de datos (MySQL con Laragon)
+## Seguridad
 
-1. Iniciar MySQL desde Laragon (puerto 3306).
-2. La base `db_conductores` se crea sola al arrancar (`createDatabaseIfNotExist=true`).
-3. Las tablas las crea Flyway al arrancar (`src/main/resources/db/migration`).
-4. Credenciales por variables de entorno (por defecto, las de Laragon):
+**Cada conductor ve solo su ficha.** El api-gateway valida el JWT, descarta las cabeceras `X-User-*` que envíe el cliente
+y pone las del token. Este servicio las lee y vuelve a comprobar el rol y el id. Antes, un conductor podía ver el email,
+el teléfono y la licencia de otro cambiando el id.
 
-| Variable | Por defecto |
+**Los otros microservicios reciben lo mínimo.** Llaman directo, sin pasar por el gateway, y obtienen solo el nombre, el
+teléfono y si está activo. El email y la licencia no salen de aquí.
+
+**Una suspensión no se pierde.** Antes, si un administrador suspendía a un conductor mientras otro editaba su ficha, el
+conductor quedaba habilitado de nuevo. Además, `PATCH /estado` alternaba el valor, así que suspenderlo dos veces lo
+habilitaba. Ahora recibe el valor final y `@Version` rechaza el cambio que llega tarde.
+
+**Límite conocido:** el servicio confía en las cabeceras del gateway, así que el puerto 8083 no se debe publicar en un
+entorno real.
+
+## Errores
+
+| Código | Cuándo |
 |---|---|
-| `DB_URL` | `jdbc:mysql://localhost:3306/db_conductores?createDatabaseIfNotExist=true&serverTimezone=America/Santiago` |
-| `DB_USER` | `root` |
-| `DB_PASSWORD` | (vacía) |
+| 400 | Datos inválidos o falta el cuerpo de la petición |
+| 401 | La petición no trae los datos del usuario |
+| 403 | La acción es del administrador, o la ficha es de otro conductor |
+| 404 | El conductor no existe |
+| 409 | Email o licencia repetidos, o cambio simultáneo |
 
-## Ejecución local
+## Ejecutar
 
-El perfil `dev` viene activo en `application.yml`: si la tabla está vacía, carga 20 conductores sintéticos. La capacidad depende del vehículo: auto 4 pasajeros, SUV entre 4 y 6, van entre 6 y 10.
+1. Iniciar MySQL (la base `db_conductores` se crea sola).
+2. En Windows, `.\mvnw.cmd spring-boot:run`. En Linux o Mac, `./mvnw spring-boot:run`.
 
-```bash
-./mvnw spring-boot:run
-```
+El perfil `dev` carga 20 conductores inventados si la tabla está vacía. Sus ids calzan con los datos de ejemplo de
+`ms-auth`, `ms-vehiculos` y `ms-viajes`.
 
-## Nota
+Variables opcionales: `DB_URL`, `DB_USER` y `DB_PASSWORD`.
 
-Si falta el wrapper de Maven (`mvnw`, carpeta `.mvn`), generarlo con `mvn wrapper:wrapper` o crearlo desde el IDE.
+## Pruebas
+
+`.\mvnw.cmd verify` corre 25 pruebas y no necesita MySQL: usa H2 en memoria con las mismas migraciones de Flyway. Cubren
+los permisos de cada rol, los datos que reciben los otros servicios, los registros repetidos, las suspensiones y los
+cambios simultáneos.
