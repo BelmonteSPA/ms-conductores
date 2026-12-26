@@ -46,7 +46,8 @@ public class ConductorService {
                 dto.getTelefono(),
                 dto.getNumeroLicencia(),
                 true,
-                true
+                true,
+                null
         );
     }
 
@@ -118,25 +119,26 @@ public class ConductorService {
     }
 
     //DELETE /conductores/id
+    //no borra la ficha: sus viajes, reclamos y vehiculo la siguen necesitando. Queda suspendido
     public void borrar(Long id) {
-        if (!conductorRepository.existsById(id)) {
-            throw new ConductorNoEncontradoException(id);
-        }
-        conductorRepository.deleteById(id);
+        cambiarEstado(id, false);
     }
 
     //***EXTRAS***
-    //PATCH /conductores/id/estado  (alterna activo <-> inactivo)
-    public ConductorResponseDTO cambiarEstado(Long id) {
+    //PATCH /conductores/id/estado
+    //recibe el valor final: suspender dos veces lo deja suspendido, no lo vuelve a habilitar
+    public ConductorResponseDTO cambiarEstado(Long id, boolean activo) {
         Conductor conductor = buscarOFallar(id);
-        conductor.setActivo(!conductor.isActivo());
-        return mapToDTO(conductorRepository.save(conductor));
+        conductor.setActivo(activo);
+        ConductorResponseDTO guardado = mapToDTO(conductorRepository.save(conductor));
+        log.info(">>> Conductor {} queda {}", id, activo ? "activo" : "suspendido");
+        return guardado;
     }
 
-    //PATCH /conductores/id/disponibilidad  (alterna disponible <-> ocupado)
-    public ConductorResponseDTO cambiarDisponibilidad(Long id) {
+    //PATCH /conductores/id/disponibilidad
+    public ConductorResponseDTO cambiarDisponibilidad(Long id, boolean disponible) {
         Conductor conductor = buscarOFallar(id);
-        conductor.setDisponible(!conductor.isDisponible());
+        conductor.setDisponible(disponible);
         return mapToDTO(conductorRepository.save(conductor));
     }
 

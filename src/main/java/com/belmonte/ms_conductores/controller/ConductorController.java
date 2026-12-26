@@ -3,6 +3,8 @@ package com.belmonte.ms_conductores.controller;
 import com.belmonte.ms_conductores.dto.ConductorContactoDTO;
 import com.belmonte.ms_conductores.dto.ConductorRequestDTO;
 import com.belmonte.ms_conductores.dto.ConductorResponseDTO;
+import com.belmonte.ms_conductores.dto.DisponibilidadDTO;
+import com.belmonte.ms_conductores.dto.EstadoDTO;
 import com.belmonte.ms_conductores.security.UsuarioSesion;
 import com.belmonte.ms_conductores.service.ConductorService;
 import jakarta.validation.Valid;
@@ -46,7 +48,7 @@ public class ConductorController {
         return ResponseEntity.ok(conductorService.mostrarContacto(id));
     }
 
-    //POST /conductores  (400 si hay errores de validacion, 409 si email/licencia/patente ya existen)
+    //POST /conductores  (400 si hay errores de validacion, 409 si email/licencia ya existen)
     @PostMapping
     public ResponseEntity<ConductorResponseDTO> postConductor(
             @Valid @RequestBody ConductorRequestDTO dto,
@@ -69,7 +71,7 @@ public class ConductorController {
         return ResponseEntity.ok(conductorService.editar(id, dto));
     }
 
-    //DELETE /conductores/id
+    //DELETE /conductores/id  (lo suspende; la ficha se conserva para el historial)
     @DeleteMapping("{id}")
     public ResponseEntity<Void> deleteConductor(@PathVariable Long id, UsuarioSesion usuario) {
         usuario.exigirAdmin();
@@ -78,20 +80,26 @@ public class ConductorController {
     }
 
     //***EXTRAS***
-    //PATCH /conductores/id/estado
-    //alterna el estado: si esta activo (1) pasa a inactivo (0) y viceversa
+    //PATCH /conductores/id/estado  body: {"activo": false}
     @PatchMapping("{id}/estado")
-    public ResponseEntity<ConductorResponseDTO> patchEstado(@PathVariable Long id, UsuarioSesion usuario) {
+    public ResponseEntity<ConductorResponseDTO> patchEstado(
+            @PathVariable Long id,
+            @Valid @RequestBody EstadoDTO dto,
+            UsuarioSesion usuario
+    ) {
         usuario.exigirAdmin();
-        return ResponseEntity.ok(conductorService.cambiarEstado(id));
+        return ResponseEntity.ok(conductorService.cambiarEstado(id, dto.getActivo()));
     }
 
-    //PATCH /conductores/id/disponibilidad
-    //alterna la disponibilidad: disponible (1) <-> ocupado (0)
+    //PATCH /conductores/id/disponibilidad  body: {"disponible": false}
     @PatchMapping("{id}/disponibilidad")
-    public ResponseEntity<ConductorResponseDTO> patchDisponibilidad(@PathVariable Long id, UsuarioSesion usuario) {
+    public ResponseEntity<ConductorResponseDTO> patchDisponibilidad(
+            @PathVariable Long id,
+            @Valid @RequestBody DisponibilidadDTO dto,
+            UsuarioSesion usuario
+    ) {
         usuario.exigirAdmin();
-        return ResponseEntity.ok(conductorService.cambiarDisponibilidad(id));
+        return ResponseEntity.ok(conductorService.cambiarDisponibilidad(id, dto.getDisponible()));
     }
 
     //GET /conductores/id/validar

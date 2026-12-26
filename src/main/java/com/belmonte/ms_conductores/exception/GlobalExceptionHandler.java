@@ -1,7 +1,10 @@
 package com.belmonte.ms_conductores.exception;
 
+import org.springframework.dao.ConcurrencyFailureException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -50,12 +53,26 @@ public class GlobalExceptionHandler {
                 .body(mensaje(ex.getMessage()));
     }
 
-    //409 - email, licencia o patente duplicados
+    //409 - email o licencia duplicados
     @ExceptionHandler(DatoDuplicadoException.class)
     public ResponseEntity<Map<String, String>> handleDuplicado(DatoDuplicadoException ex) {
         return ResponseEntity
                 .status(HttpStatus.CONFLICT)
                 .body(mensaje(ex.getMessage()));
+    }
+
+    //409 - dos cambios a la vez: gana el primero
+    @ExceptionHandler({DataIntegrityViolationException.class, ConcurrencyFailureException.class})
+    public ResponseEntity<Map<String, String>> handleCambioSimultaneo() {
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(mensaje("Alguien hizo un cambio al mismo tiempo. Actualiza los datos del conductor antes de reintentar"));
+    }
+
+    //400 - falta el cuerpo o el JSON esta mal formado
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<Map<String, String>> handleJsonInvalido(HttpMessageNotReadableException ex) {
+        return ResponseEntity.badRequest().body(mensaje("El cuerpo de la peticion falta o no es valido"));
     }
 
     //400 - cualquier otra regla de negocio

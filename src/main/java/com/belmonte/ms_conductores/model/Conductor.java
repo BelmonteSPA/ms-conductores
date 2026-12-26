@@ -36,4 +36,10 @@ public class Conductor {
     //true = conductor habilitado en el sistema
     @Column(nullable = false)
     private boolean activo = true;
+
+    //lo maneja Hibernate: sube en cada cambio y, si otra persona guardo antes, rechaza el nuestro
+    @Version
+    @Column(nullable = false)
+    private Long version;
+
 }
